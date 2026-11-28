@@ -21,6 +21,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -41,13 +42,30 @@ public class SellingService {
         DateTimeFormatter inputFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         LocalDate date = LocalDate.parse(requestDate, inputFormatter);
         LocalDateTime startTime = date.atStartOfDay();
-        LocalDateTime endTime = date.atTime(23,59,00);
+        LocalDateTime endTime = date.atTime(23,59,59);
         List<Selling> sellings =sellingRepository.getSellings(startTime.toString(),endTime.toString());
         sellings.forEach(selling -> {
             List<SellingDetail> sellingDetailList = sellingDetailRepository.findAllBySelling_Id(selling.getId());
             selling.setSellingDetailList(sellingDetailList);
         });
         GlobalResponse response = new GlobalResponse(200, "Sales Found", "Sales found successfully", sellings);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    public ResponseEntity<GlobalResponse> getSalesReportByDateRange(String startDate, String endDate, Long storeId) {
+        DateTimeFormatter inputFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        LocalDate start = LocalDate.parse(startDate, inputFormatter);
+        LocalDate end = LocalDate.parse(endDate, inputFormatter);
+        LocalDateTime startTime = start.atStartOfDay();
+        LocalDateTime endTime = end.atTime(23, 59, 59);
+        long targetStoreId = (storeId != null && storeId > 0) ? storeId : 0L;
+
+        List<Map<String, Object>> reportRows = sellingRepository.getSalesReportByDateRange(
+                startTime.toString(),
+                endTime.toString(),
+                targetStoreId
+        );
+        GlobalResponse response = new GlobalResponse(200, "Sales Report Found", "Reporte de ventas generado exitosamente", reportRows);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -93,7 +111,10 @@ public class SellingService {
                     break;
                 case "blister":
                     if (product.isPillType()) {
-                        total = quantityToReduce * product.getPricePerBlister();
+                        double blisterUnitPrice = (newSelling.isWholesale() && !product.isSellByBox() && product.getWholeSalePrice() > 0)
+                                ? product.getWholeSalePrice()
+                                : product.getPricePerBlister();
+                        total = quantityToReduce * blisterUnitPrice;
                         if(product.getBillsPerBlister() == 0) {
                             quantityToReduce = quantityToReduce;
                         }else{
@@ -106,7 +127,10 @@ public class SellingService {
                     }
                     break;
                 case "box":
-                    total = quantityToReduce * product.getSellPrice();
+                    double boxUnitPrice = (newSelling.isWholesale() && product.getWholeSalePrice() > 0)
+                            ? product.getWholeSalePrice()
+                            : product.getSellPrice();
+                    total = quantityToReduce * boxUnitPrice;
                     if (product.isPillType()) {
                         if(product.getBillsPerBlister() == 0 && product.getBlisterPerBox()==0) {
                             quantityToReduce = quantityToReduce;

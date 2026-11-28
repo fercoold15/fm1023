@@ -9,9 +9,10 @@ public class NewSelling {
     private double sellingTotal;
     private List<NewSellingDetail> details;
     private String XML;
+    private boolean wholesale;
 
-
-
+    public NewSelling() {
+    }
 
     public NewSelling(LocalDate sellingDate, int userId, double sellingTotal, List<NewSellingDetail> details, String xml) {
         this.sellingDate = sellingDate;
@@ -19,6 +20,14 @@ public class NewSelling {
         this.sellingTotal = sellingTotal;
         this.details = details;
         XML = xml;
+    }
+
+    public boolean isWholesale() {
+        return wholesale;
+    }
+
+    public void setWholesale(boolean wholesale) {
+        this.wholesale = wholesale;
     }
 
     // Getters y Setters
