@@ -125,6 +125,12 @@ public class ProductService {
         product.setStatus(true);
         product.setIvaExclusion(newProduct.isIvaExclusion());
         Product savedProduct = productRepository.save(product);
+
+        if (newProduct.getStoreID() == 9L && savedProduct.getId() != null) {
+            productRepository.replicateNewProductFromStore9(savedProduct.getId());
+            productRepository.syncProductFromStore9(savedProduct.getId());
+        }
+
         GlobalResponse apiResponse = new GlobalResponse(200, "Producto Agregado", "Producto agregado exitosamente", null);
         return new ResponseEntity<>(apiResponse, HttpStatus.OK);
     }
@@ -169,6 +175,11 @@ public class ProductService {
         product.setStatus(true);
         product.setIvaExclusion(updateProduct.isIvaExclusion());
         Product updatedProduct = productRepository.save(product);
+
+        if (updateProduct.getStoreID() == 9L && updatedProduct.getId() != null) {
+            productRepository.replicateNewProductFromStore9(updatedProduct.getId());
+            productRepository.syncProductFromStore9(updatedProduct.getId());
+        }
 
         GlobalResponse apiResponse = new GlobalResponse(200, "Producto Actualizado", "Producto actualizado exitosamente", null);
         return new ResponseEntity<>(apiResponse, HttpStatus.OK);

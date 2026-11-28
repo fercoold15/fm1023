@@ -31,6 +31,15 @@ public class SellingController {
         return sellingService.getSellings(day);
     }
 
+    @GetMapping("/report")
+    public ResponseEntity<GlobalResponse> getSalesReport(
+            @RequestParam("startDate") String startDate,
+            @RequestParam("endDate") String endDate,
+            @RequestParam(value = "storeId", required = false, defaultValue = "0") Long storeId
+    ) {
+        return sellingService.getSalesReportByDateRange(startDate, endDate, storeId);
+    }
+
 
 
     @DeleteMapping("/{id}")
